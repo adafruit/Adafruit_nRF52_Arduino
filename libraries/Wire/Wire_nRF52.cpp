@@ -39,6 +39,25 @@ extern "C" {
 #define I2C_TWIM_TIMEOUT_MS 100
 #endif
 
+// After a timeout the TWIM can stay wedged even once the bus is released (seen with
+// SCL held low, then let go: every later call timed out until a reboot). A disable/
+// enable cycle resets its state machine; PSEL and FREQUENCY are kept.
+static void twim_recover(NRF_TWIM_Type* twim)
+{
+  twim->ENABLE = (TWIM_ENABLE_ENABLE_Disabled << TWIM_ENABLE_ENABLE_Pos);
+  twim->EVENTS_STOPPED = 0x0UL;
+  twim->EVENTS_SUSPENDED = 0x0UL;
+  twim->EVENTS_ERROR = 0x0UL;
+  // LASTTX/LASTRX can be raised after the caller cleared them (bus released during
+  // the STOP wait); a stale one would cut the next transfer short.
+  twim->EVENTS_TXSTARTED = 0x0UL;
+  twim->EVENTS_RXSTARTED = 0x0UL;
+  twim->EVENTS_LASTTX = 0x0UL;
+  twim->EVENTS_LASTRX = 0x0UL;
+  twim->ERRORSRC = twim->ERRORSRC; // write-1-to-clear
+  twim->ENABLE = (TWIM_ENABLE_ENABLE_Enabled << TWIM_ENABLE_ENABLE_Pos);
+}
+
 static volatile uint32_t* pincfg_reg(uint32_t pin)
 {
   NRF_GPIO_Type * port = nrf_gpio_pin_port_decode(&pin);
@@ -191,7 +210,7 @@ uint8_t TwoWire::requestFrom(uint8_t address, size_t quantity, bool stopBit)
     _p_twim->TASKS_STOP = 0x1UL;
     wait_start = millis();
     while(!_p_twim->EVENTS_STOPPED) {
-      if (millis() - wait_start > I2C_TWIM_TIMEOUT_MS) break;
+      if (millis() - wait_start > I2C_TWIM_TIMEOUT_MS) { timed_out = true; break; }
     }
     _p_twim->EVENTS_STOPPED = 0x0UL;
   }
@@ -200,7 +219,7 @@ uint8_t TwoWire::requestFrom(uint8_t address, size_t quantity, bool stopBit)
     _p_twim->TASKS_SUSPEND = 0x1UL;
     wait_start = millis();
     while(!_p_twim->EVENTS_SUSPENDED) {
-      if (millis() - wait_start > I2C_TWIM_TIMEOUT_MS) break;
+      if (millis() - wait_start > I2C_TWIM_TIMEOUT_MS) { timed_out = true; break; }
     }
     _p_twim->EVENTS_SUSPENDED = 0x0UL;
   }
@@ -208,11 +227,15 @@ uint8_t TwoWire::requestFrom(uint8_t address, size_t quantity, bool stopBit)
   if (_p_twim->EVENTS_ERROR)
   {
     _p_twim->EVENTS_ERROR = 0x0UL;
+    // clear the sticky error bits too, or a stale one makes a later
+    // endTransmission() misclassify ANACK/DNACK (it compares with ==)
+    _p_twim->ERRORSRC = _p_twim->ERRORSRC;
   }
 
   // on timeout nothing was actually clocked in - report 0 bytes rather than
   // whatever stale RXD.AMOUNT is left over from a previous transaction
   if (timed_out) {
+    twim_recover(_p_twim);
     return 0;
   }
 
@@ -276,7 +299,9 @@ uint8_t TwoWire::endTransmission(bool stopBit)
     _p_twim->TASKS_STOP = 0x1UL;
     wait_start = millis();
     while(!_p_twim->EVENTS_STOPPED) {
-      if (millis() - wait_start > I2C_TWIM_TIMEOUT_MS) break;
+      // a STOP that never completes (SCL held low) is a failed transaction too:
+      // without this an empty probe on a stuck bus returned 0, "device ACKed"
+      if (millis() - wait_start > I2C_TWIM_TIMEOUT_MS) { timed_out = true; break; }
     }
     _p_twim->EVENTS_STOPPED = 0x0UL;
   }
@@ -285,7 +310,7 @@ uint8_t TwoWire::endTransmission(bool stopBit)
     _p_twim->TASKS_SUSPEND = 0x1UL;
     wait_start = millis();
     while(!_p_twim->EVENTS_SUSPENDED) {
-      if (millis() - wait_start > I2C_TWIM_TIMEOUT_MS) break;
+      if (millis() - wait_start > I2C_TWIM_TIMEOUT_MS) { timed_out = true; break; }
     }
     _p_twim->EVENTS_SUSPENDED = 0x0UL;
   }
@@ -297,6 +322,13 @@ uint8_t TwoWire::endTransmission(bool stopBit)
     uint32_t error = _p_twim->ERRORSRC;
 
     _p_twim->ERRORSRC = error;
+
+    // a real error was seen, but a wait also timed out: the TWIM may be wedged,
+    // so recover before returning the NACK code (error is already latched above)
+    if (timed_out)
+    {
+      twim_recover(_p_twim);
+    }
 
     if (error == TWIM_ERRORSRC_ANACK_Msk)
     {
@@ -317,6 +349,7 @@ uint8_t TwoWire::endTransmission(bool stopBit)
   // bus for a device that ACKed. See adafruit/Adafruit_nRF52_Arduino#771.
   if (timed_out)
   {
+    twim_recover(_p_twim);
     return 4;
   }
 
