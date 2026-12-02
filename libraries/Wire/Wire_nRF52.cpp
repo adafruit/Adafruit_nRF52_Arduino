@@ -39,6 +39,15 @@ extern "C" {
 #define I2C_TWIM_TIMEOUT_MS 100
 #endif
 
+// Deadline check on raw FreeRTOS ticks. millis() is tick2ms(ticks) and wraps at
+// 4194304000 ms (2^32 ticks at 1024 Hz), not at 2^32, so a millis() difference is
+// wrong across that wrap (a healthy transfer would be reported as timed out). The
+// 32-bit tick difference is correct across the tick counter's own wrap.
+static inline bool twim_wait_expired(uint32_t start_tick)
+{
+  return (uint32_t)(xTaskGetTickCount() - start_tick) > ms2tick(I2C_TWIM_TIMEOUT_MS);
+}
+
 // After a timeout the TWIM can stay wedged even once the bus is released (seen with
 // SCL held low, then let go: every later call timed out until a reboot). A disable/
 // enable cycle resets its state machine; PSEL and FREQUENCY are kept.
@@ -191,16 +200,16 @@ uint8_t TwoWire::requestFrom(uint8_t address, size_t quantity, bool stopBit)
   _p_twim->TASKS_STARTRX = 0x1UL;
 
   bool timed_out = false;
-  uint32_t wait_start = millis();
+  uint32_t wait_start = xTaskGetTickCount();
   while(!_p_twim->EVENTS_RXSTARTED && !_p_twim->EVENTS_ERROR) {
-    if (millis() - wait_start > I2C_TWIM_TIMEOUT_MS) { timed_out = true; break; }
+    if (twim_wait_expired(wait_start)) { timed_out = true; break; }
   }
   _p_twim->EVENTS_RXSTARTED = 0x0UL;
 
   if (!timed_out) {
-    wait_start = millis();
+    wait_start = xTaskGetTickCount();
     while(!_p_twim->EVENTS_LASTRX && !_p_twim->EVENTS_ERROR) {
-      if (millis() - wait_start > I2C_TWIM_TIMEOUT_MS) { timed_out = true; break; }
+      if (twim_wait_expired(wait_start)) { timed_out = true; break; }
     }
   }
   _p_twim->EVENTS_LASTRX = 0x0UL;
@@ -208,18 +217,18 @@ uint8_t TwoWire::requestFrom(uint8_t address, size_t quantity, bool stopBit)
   if (stopBit || _p_twim->EVENTS_ERROR || timed_out)
   {
     _p_twim->TASKS_STOP = 0x1UL;
-    wait_start = millis();
+    wait_start = xTaskGetTickCount();
     while(!_p_twim->EVENTS_STOPPED) {
-      if (millis() - wait_start > I2C_TWIM_TIMEOUT_MS) { timed_out = true; break; }
+      if (twim_wait_expired(wait_start)) { timed_out = true; break; }
     }
     _p_twim->EVENTS_STOPPED = 0x0UL;
   }
   else
   {
     _p_twim->TASKS_SUSPEND = 0x1UL;
-    wait_start = millis();
+    wait_start = xTaskGetTickCount();
     while(!_p_twim->EVENTS_SUSPENDED) {
-      if (millis() - wait_start > I2C_TWIM_TIMEOUT_MS) { timed_out = true; break; }
+      if (twim_wait_expired(wait_start)) { timed_out = true; break; }
     }
     _p_twim->EVENTS_SUSPENDED = 0x0UL;
   }
@@ -280,16 +289,16 @@ uint8_t TwoWire::endTransmission(bool stopBit)
   _p_twim->TASKS_STARTTX = 0x1UL;
 
   bool timed_out = false;
-  uint32_t wait_start = millis();
+  uint32_t wait_start = xTaskGetTickCount();
   while(!_p_twim->EVENTS_TXSTARTED && !_p_twim->EVENTS_ERROR) {
-    if (millis() - wait_start > I2C_TWIM_TIMEOUT_MS) { timed_out = true; break; }
+    if (twim_wait_expired(wait_start)) { timed_out = true; break; }
   }
   _p_twim->EVENTS_TXSTARTED = 0x0UL;
 
   if (!timed_out && txBuffer.available()) {
-    wait_start = millis();
+    wait_start = xTaskGetTickCount();
     while(!_p_twim->EVENTS_LASTTX && !_p_twim->EVENTS_ERROR) {
-      if (millis() - wait_start > I2C_TWIM_TIMEOUT_MS) { timed_out = true; break; }
+      if (twim_wait_expired(wait_start)) { timed_out = true; break; }
     }
   }
   _p_twim->EVENTS_LASTTX = 0x0UL;
@@ -297,20 +306,20 @@ uint8_t TwoWire::endTransmission(bool stopBit)
   if (stopBit || _p_twim->EVENTS_ERROR || timed_out)
   {
     _p_twim->TASKS_STOP = 0x1UL;
-    wait_start = millis();
+    wait_start = xTaskGetTickCount();
     while(!_p_twim->EVENTS_STOPPED) {
       // a STOP that never completes (SCL held low) is a failed transaction too:
       // without this an empty probe on a stuck bus returned 0, "device ACKed"
-      if (millis() - wait_start > I2C_TWIM_TIMEOUT_MS) { timed_out = true; break; }
+      if (twim_wait_expired(wait_start)) { timed_out = true; break; }
     }
     _p_twim->EVENTS_STOPPED = 0x0UL;
   }
   else
   {
     _p_twim->TASKS_SUSPEND = 0x1UL;
-    wait_start = millis();
+    wait_start = xTaskGetTickCount();
     while(!_p_twim->EVENTS_SUSPENDED) {
-      if (millis() - wait_start > I2C_TWIM_TIMEOUT_MS) { timed_out = true; break; }
+      if (twim_wait_expired(wait_start)) { timed_out = true; break; }
     }
     _p_twim->EVENTS_SUSPENDED = 0x0UL;
   }
