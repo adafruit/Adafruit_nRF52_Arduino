@@ -51,6 +51,14 @@ static inline bool twim_wait_expired(uint32_t start_tick)
 // After a timeout the TWIM can stay wedged even once the bus is released (seen with
 // SCL held low, then let go: every later call timed out until a reboot). A disable/
 // enable cycle resets its state machine; PSEL and FREQUENCY are kept.
+//
+// Note: the PS asks software to wait for EVENTS_STOPPED after TASKS_STOP before
+// writing ENABLE=0. That holds here whenever the STOP wait completed. When the
+// STOP/SUSPEND wait itself timed out, STOPPED never arrived (SCL held low), so the
+// condition cannot be met and the PS documents no abort sequence for that state.
+// The alternative was a TWIM that stayed wedged until reboot. EasyDMA only targets
+// this driver's own txBuffer/rxBuffer (reset at the start of every transaction),
+// never caller memory.
 static void twim_recover(NRF_TWIM_Type* twim)
 {
   twim->ENABLE = (TWIM_ENABLE_ENABLE_Disabled << TWIM_ENABLE_ENABLE_Pos);
