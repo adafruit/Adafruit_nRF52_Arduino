@@ -18,7 +18,9 @@ flash, restore, gdb and check take --bundle DIR, a record bundle `hil_remote.py 
 
 The last stdout line of every command but lock is JSON. Exits: 0 pass, 1 a board failed or did not run (cleaned up
 or untouched), 2 refused before any hardware access, 3 a session command (--under-hold) whose hold the lock record
-shows no live holder of, 4 a cleanup did not finish (board held).
+shows no live holder of, 4 a cleanup could not be proven (logged; run and commission release the board, a session
+command keeps its hold) or the run was aborted; restore --release also exits 5 not released (the hold may still stand)
+or 6 restore failed (logged, released).
 
 This file is the core's HIL profile for agentrc's arduino_hil.py (the `arduino` skill): `cdc` is that engine's shared
 core battery (CORE_TESTS, test/hil/core_cdc/core_cdc.ino), `rtos` its timing check followed by this core's RTOS
