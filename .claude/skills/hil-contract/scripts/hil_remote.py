@@ -14,6 +14,7 @@ attempt dir <base>/<run-id> (agentrc hil_remote_core). Local records and collect
       (`arduino-hil session DIR TOKEN`, kept in .hil-remote/ID.session.json)
   hil_remote.py session stage ID RECORD...    stage records (experimental too) into a new bundle; prints its options
   hil_remote.py session exec ID flash|gdb|restore|console|check OPTS...  hil_test.py's command under the hold
+      (console always fails here: no console route on J-Link boards)
   hil_remote.py session exec ID exec [--timeout S] -- ARGV...
   hil_remote.py session close ID           restore the board's restoration sketch, check it, release the hold (one
                                            rig command); after an open whose hold was not taken, release one

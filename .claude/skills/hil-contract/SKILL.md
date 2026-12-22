@@ -1,15 +1,21 @@
 ---
 name: hil-contract
-description: The Adafruit nRF52 core HIL contract, under agentrc's `hil` rules. Use when running the core's HIL battery on rig boards (the nRF52840 DK on the ci.lan farm, or a dev PC's), when a HIL run fails, hangs or reports a board locked, when reading its report, or for a manual session (flash, GDB, console, a check, a command) on a rig board from hw-validator or hw-debugger.
+description: The Adafruit nRF52 core HIL contract, under agentrc's `hil` rules. Use when running the core's HIL battery on rig boards (the nRF52840 DK on the ci.lan farm, or a dev PC's), when a HIL run fails, hangs or reports a board locked, when reading its report, or for a manual session (flash, GDB, a check, a command) on a rig board from hw-validator or hw-debugger.
 ---
 
 # HIL contract
 
 Read agentrc's `hil` skill first; this page supplies its contract sections. The mechanics are agentrc's `arduino`
-skill (`arduino_hil.py`, `arduino_remote.py`), shared with the Adafruit SAMD core, Adafruit TinyUSB Arduino and
-Adafruit SPIFlash, whose HIL contracts have the same commands, budgets, session rules and recovery; this page names
-what is this core's. Manual runs only: no CI job runs this battery. Scripts, all in `scripts/`, each with its usage in
-its docstring:
+skill (`arduino_hil.py`, `arduino_remote.py`). The commands, budgets, session rules, report and recovery
+are Adafruit TinyUSB Arduino's HIL contract's, which the command below prints; read it too. This page names what is this
+core's.
+
+```bash
+gh api -H 'Accept: application/vnd.github.raw' \
+  repos/adafruit/Adafruit_TinyUSB_Arduino/contents/.claude/skills/hil-contract/SKILL.md
+```
+
+Manual runs only: no CI job runs this battery. Scripts, all in `scripts/`, each with its usage in its docstring:
 
 - `hil_test.py`: the harness on the host with the boards (this core's profile and tests).
 - `hil_remote.py`: drives the harness on ci.lan from the dev PC that built the firmware.
@@ -36,15 +42,15 @@ ci.lan has no arduino-cli and no checkout of this core: firmware is built on the
 each requested board not-run naming the missing file.
 
 A roster entry is the `arduino` skill's (`name`, the board's name in agentrc's board registry and its lock; `uid`, the
-DUT's USB serial; `usb_port`; `probe`, its debug probe's serial, whose registry entry supplies the flasher, or a dev
+DUT's USB serial; `probe`, its debug probe's serial, whose registry entry supplies the flasher, or a dev
 PC's unregistered board's own `flasher`, which must be J-Link: the base image is checked and written through it;
 `debug`) plus `arduino.tests`: `["cdc", "rtos"]`. A board's name must be a rig board of the build profile
 (`nrf52840dk`). The DUT's serial under this core is the FICR DEVICEID in TinyUSB Arduino's byte order
 (`Adafruit_TinyUSB_nrf.cpp`), not tinyusb's: the farm DK's is `2467EB236E0E4F2D` here and `2D4F0E6E23EB6724` on
 tinyusb's roster.
 
-ci.lan's `nrf52840dk` is also on tinyusb's roster, whose firmware overwrites the MBR and SoftDevice this core's
-sketches run on: every flash here checks the base image first and rewrites it when it differs (Build). This contract
+tinyusb and the Adafruit nRF52 Bootloader overwrite the base image this core's sketches run on, on ci.lan's
+`nrf52840dk`: every flash here checks the base image first and rewrites it when it differs (Build). This contract
 performs no rig-wide operation. **Farm check**: tinyusb's launcher,
 `ssh ci.lan 'cd ~/code/tinyusb && python3 test/hil/helper/hil_farm_check.py -b <board>...'`.
 
@@ -100,16 +106,17 @@ The base HEX itself sets the bootloader address only there (`NRFFW[0]`), and the
 0xFF8 first, so the base holds that word erased: with UICR erased too the MBR boots the SoftDevice and the sketch
 directly, skipping the bootloader (S140 SoftDevice Specification §12.3). The MBR reads `NRFFW[0]` only while 0xFF8
 is erased and runs the bootloader at the address it holds (§12.2, §12.3), so a restored `core_cdc` boots only while
-`NRFFW[0]` is erased or 0xF4000, the bundled bootloader. Any other value needs a manual recovery under a hold, outside
-this harness, then a reset, which UICR takes effect after: an NVMC `ERASEUICR` over J-Link, which sets every UICR bit
-to 1, APPROTECT and REGOUT0 included (nRF52840 Product Specification §4.3.4), or a write of `NRFFW[0]` (0x10001014),
-which can only clear bits (§4.3.1, §4.3.3).
+`NRFFW[0]` is erased or 0xF4000, the bundled bootloader. Any other value is a blocker the agent reports: only the human
+runs its recovery, under a hold and outside this harness, then a reset, which UICR takes effect after: an NVMC
+`ERASEUICR` over J-Link, which sets every UICR bit to 1, APPROTECT and REGOUT0 included (nRF52840
+Product Specification §4.3.4), or a write of `NRFFW[0]` (0x10001014), which can only clear bits (§4.3.1, §4.3.3).
 
 ## Execution
 
 Budgets, the remote run and the manual session commands are Adafruit TinyUSB Arduino's HIL contract's, with this
 core's names: the attempt dir is `~/hil-remote/adafruit-nrf52/<id>`, `check --test` takes `cdc` (default) or `rtos`,
-`session close` restores `core_cdc`.
+`session close` restores `core_cdc`. `console` always returns a failed row here (`no console route`): the
+harness has none for a `jlink` flasher, the only kind this core's boards use, and a `vid_pid` does not add one.
 
 ```bash
 python3 $H/hil_remote.py run --run-id <id> [-b BOARD]...
@@ -122,11 +129,10 @@ On the dev PC with the board: `python3 $H/hil_test.py run [-b BOARD]... test/hil
 
 ## Reservation
 
-As the `arduino` skill's Locks: the board lock `/tmp/tinyusb-hil-locks/<name>.lock` and the pending kind
-`arduino-hil` are shared with tinyusb, tinyuf2, the Adafruit SAMD core, Adafruit TinyUSB Arduino and Adafruit
-SPIFlash. `hil_test.py run` and `commission` lock each board themselves; a manual session holds it under a reason
-unique to its attempt, `arduino-hil session <attempt dir> <token>`. Cleanup state is `core_cdc` flashed and checked
-over the base image, every child proven ended, and the hold released.
+As the `arduino` skill's Locks, with the board lock `/tmp/tinyusb-hil-locks/<name>.lock`. `hil_test.py run` and
+`commission` lock each board themselves; a manual session holds it under a reason unique to its attempt,
+`arduino-hil session <attempt dir> <token>`. Cleanup state is `core_cdc` flashed and checked over
+the base image, every child proven ended, and the hold released.
 
 ## Results
 
@@ -139,7 +145,7 @@ caller retries a fail once under a new run id, per the `hil` Caller rules.
 Adafruit TinyUSB Arduino's Recovery, run in this core's attempt dir with its roster and records. The battery writes
 the base image's runs (outside the application span, never UICR) and the application span `[0x26000, 0xED000)`,
 never InternalFileSystem at 0xED000, and keeps no state across sketches, so restoring `core_cdc` over a checked base
-is the whole cleanup while UICR `NRFFW[0]` is erased or 0xF4000; any other value needs Build's manual recovery. A base
+is the whole cleanup while UICR `NRFFW[0]` is erased or 0xF4000; any other value is a blocker to report (Build). A base
 rewrite that failed leaves the base unknown: the restore checks and rewrites it again.
 
 ## Limits
