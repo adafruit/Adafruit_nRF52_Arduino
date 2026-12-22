@@ -71,6 +71,19 @@ void xPortSysTickHandler( void )
         TickType_t diff;
         diff = (systick_counter - xTaskGetTickCount()) & portNRF_RTC_MAXTICKS;
 
+        /* The tick count can end up a few ticks AHEAD of the 24-bit RTC counter
+         * (one way: while the scheduler is suspended every interrupt pends a
+         * tick, whether or not the RTC moved). The masked difference then wraps to
+         * nearly 2^24, and the loop below added 16,777,215 ticks at once:
+         * millis(), uptime and a millis-based clock jumped 16384 s (4.55 h)
+         * ahead, several times in a few minutes on a MeshCore repeater with
+         * BLE. A real backlog is never half the counter range (2.3 h of
+         * missed ticks), so treat that as "ahead" and let the RTC catch up. */
+        if (diff > (portNRF_RTC_MAXTICKS >> 1))
+        {
+            diff = 0;
+        }
+
         /* At most 1 step if scheduler is suspended - the xTaskIncrementTick
          * would return the tick state from the moment when suspend function was called. */
         if ((diff > 1) && (xTaskGetSchedulerState() != taskSCHEDULER_RUNNING))
