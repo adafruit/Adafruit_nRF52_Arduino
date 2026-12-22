@@ -9,6 +9,7 @@
                  ROSTER
   hil_test.py exec -b BOARD --under-hold REASON [--timeout S] [--staged M] ROSTER -- ARGV...
   hil_test.py console -b BOARD --under-hold REASON [--seconds S] [--baud N] [--reset] [--staged M] ROSTER
+                 (always fails here: no console route on J-Link boards)
   hil_test.py check -b BOARD --build-record R --under-hold REASON [--test T] [--staged M] ROSTER
   hil_test.py report RUN_DIR [-b BOARD]...
   hil_test.py lock (hold|release|status) ...        agentrc's hil_lock.py

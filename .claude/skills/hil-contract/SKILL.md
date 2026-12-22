@@ -115,7 +115,8 @@ Product Specification §4.3.4), or a write of `NRFFW[0]` (0x10001014), which can
 
 Budgets, the remote run and the manual session commands are Adafruit TinyUSB Arduino's HIL contract's, with this
 core's names: the attempt dir is `~/hil-remote/adafruit-nrf52/<id>`, `check --test` takes `cdc` (default) or `rtos`,
-`session close` restores `core_cdc`.
+`session close` restores `core_cdc`. `console` always returns a failed row here (`no console route`): the
+harness has none for a `jlink` flasher, the only kind this core's boards use, and a `vid_pid` does not add one.
 
 ```bash
 python3 $H/hil_remote.py run --run-id <id> [-b BOARD]...
