@@ -31,6 +31,50 @@ extern "C" {
 
 #include <Adafruit_TinyUSB.h> // for Serial
 
+// Guards against a permanent MCU hang in the EVENTS_* poll loops below: on some
+// boards, probing an I2C address with nothing attached (or without pull-ups)
+// can leave the TWIM peripheral never raising the expected event or EVENTS_ERROR,
+// so an unbounded while(!event) spins forever. See adafruit/Adafruit_nRF52_Arduino#771.
+#ifndef I2C_TWIM_TIMEOUT_MS
+#define I2C_TWIM_TIMEOUT_MS 100
+#endif
+
+// Deadline check on raw FreeRTOS ticks. millis() is tick2ms(ticks) and wraps at
+// 4194304000 ms (2^32 ticks at 1024 Hz), not at 2^32, so a millis() difference is
+// wrong across that wrap (a healthy transfer would be reported as timed out). The
+// 32-bit tick difference is correct across the tick counter's own wrap.
+static inline bool twim_wait_expired(uint32_t start_tick)
+{
+  return (uint32_t)(xTaskGetTickCount() - start_tick) > ms2tick(I2C_TWIM_TIMEOUT_MS);
+}
+
+// After a timeout the TWIM can stay wedged even once the bus is released (seen with
+// SCL held low, then let go: every later call timed out until a reboot). A disable/
+// enable cycle resets its state machine; PSEL and FREQUENCY are kept.
+//
+// Note: the PS asks software to wait for EVENTS_STOPPED after TASKS_STOP before
+// writing ENABLE=0. That holds here whenever the STOP wait completed. When the
+// STOP/SUSPEND wait itself timed out, STOPPED never arrived (SCL held low), so the
+// condition cannot be met and the PS documents no abort sequence for that state.
+// The alternative was a TWIM that stayed wedged until reboot. EasyDMA only targets
+// this driver's own txBuffer/rxBuffer (reset at the start of every transaction),
+// never caller memory.
+static void twim_recover(NRF_TWIM_Type* twim)
+{
+  twim->ENABLE = (TWIM_ENABLE_ENABLE_Disabled << TWIM_ENABLE_ENABLE_Pos);
+  twim->EVENTS_STOPPED = 0x0UL;
+  twim->EVENTS_SUSPENDED = 0x0UL;
+  twim->EVENTS_ERROR = 0x0UL;
+  // LASTTX/LASTRX can be raised after the caller cleared them (bus released during
+  // the STOP wait); a stale one would cut the next transfer short.
+  twim->EVENTS_TXSTARTED = 0x0UL;
+  twim->EVENTS_RXSTARTED = 0x0UL;
+  twim->EVENTS_LASTTX = 0x0UL;
+  twim->EVENTS_LASTRX = 0x0UL;
+  twim->ERRORSRC = twim->ERRORSRC; // write-1-to-clear
+  twim->ENABLE = (TWIM_ENABLE_ENABLE_Enabled << TWIM_ENABLE_ENABLE_Pos);
+}
+
 static volatile uint32_t* pincfg_reg(uint32_t pin)
 {
   NRF_GPIO_Type * port = nrf_gpio_pin_port_decode(&pin);
@@ -163,28 +207,53 @@ uint8_t TwoWire::requestFrom(uint8_t address, size_t quantity, bool stopBit)
   _p_twim->RXD.MAXCNT = quantity;
   _p_twim->TASKS_STARTRX = 0x1UL;
 
-  while(!_p_twim->EVENTS_RXSTARTED && !_p_twim->EVENTS_ERROR);
+  bool timed_out = false;
+  uint32_t wait_start = xTaskGetTickCount();
+  while(!_p_twim->EVENTS_RXSTARTED && !_p_twim->EVENTS_ERROR) {
+    if (twim_wait_expired(wait_start)) { timed_out = true; break; }
+  }
   _p_twim->EVENTS_RXSTARTED = 0x0UL;
 
-  while(!_p_twim->EVENTS_LASTRX && !_p_twim->EVENTS_ERROR);
+  if (!timed_out) {
+    wait_start = xTaskGetTickCount();
+    while(!_p_twim->EVENTS_LASTRX && !_p_twim->EVENTS_ERROR) {
+      if (twim_wait_expired(wait_start)) { timed_out = true; break; }
+    }
+  }
   _p_twim->EVENTS_LASTRX = 0x0UL;
 
-  if (stopBit || _p_twim->EVENTS_ERROR)
+  if (stopBit || _p_twim->EVENTS_ERROR || timed_out)
   {
     _p_twim->TASKS_STOP = 0x1UL;
-    while(!_p_twim->EVENTS_STOPPED);
+    wait_start = xTaskGetTickCount();
+    while(!_p_twim->EVENTS_STOPPED) {
+      if (twim_wait_expired(wait_start)) { timed_out = true; break; }
+    }
     _p_twim->EVENTS_STOPPED = 0x0UL;
   }
   else
   {
     _p_twim->TASKS_SUSPEND = 0x1UL;
-    while(!_p_twim->EVENTS_SUSPENDED);
+    wait_start = xTaskGetTickCount();
+    while(!_p_twim->EVENTS_SUSPENDED) {
+      if (twim_wait_expired(wait_start)) { timed_out = true; break; }
+    }
     _p_twim->EVENTS_SUSPENDED = 0x0UL;
   }
 
   if (_p_twim->EVENTS_ERROR)
   {
     _p_twim->EVENTS_ERROR = 0x0UL;
+    // clear the sticky error bits too, or a stale one makes a later
+    // endTransmission() misclassify ANACK/DNACK (it compares with ==)
+    _p_twim->ERRORSRC = _p_twim->ERRORSRC;
+  }
+
+  // on timeout nothing was actually clocked in - report 0 bytes rather than
+  // whatever stale RXD.AMOUNT is left over from a previous transaction
+  if (timed_out) {
+    twim_recover(_p_twim);
+    return 0;
   }
 
   byteRead = rxBuffer._iHead = _p_twim->RXD.AMOUNT;
@@ -227,24 +296,39 @@ uint8_t TwoWire::endTransmission(bool stopBit)
 
   _p_twim->TASKS_STARTTX = 0x1UL;
 
-  while(!_p_twim->EVENTS_TXSTARTED && !_p_twim->EVENTS_ERROR);
+  bool timed_out = false;
+  uint32_t wait_start = xTaskGetTickCount();
+  while(!_p_twim->EVENTS_TXSTARTED && !_p_twim->EVENTS_ERROR) {
+    if (twim_wait_expired(wait_start)) { timed_out = true; break; }
+  }
   _p_twim->EVENTS_TXSTARTED = 0x0UL;
 
-  if (txBuffer.available()) {
-    while(!_p_twim->EVENTS_LASTTX && !_p_twim->EVENTS_ERROR);
+  if (!timed_out && txBuffer.available()) {
+    wait_start = xTaskGetTickCount();
+    while(!_p_twim->EVENTS_LASTTX && !_p_twim->EVENTS_ERROR) {
+      if (twim_wait_expired(wait_start)) { timed_out = true; break; }
+    }
   }
   _p_twim->EVENTS_LASTTX = 0x0UL;
 
-  if (stopBit || _p_twim->EVENTS_ERROR)
+  if (stopBit || _p_twim->EVENTS_ERROR || timed_out)
   {
     _p_twim->TASKS_STOP = 0x1UL;
-    while(!_p_twim->EVENTS_STOPPED);
+    wait_start = xTaskGetTickCount();
+    while(!_p_twim->EVENTS_STOPPED) {
+      // a STOP that never completes (SCL held low) is a failed transaction too:
+      // without this an empty probe on a stuck bus returned 0, "device ACKed"
+      if (twim_wait_expired(wait_start)) { timed_out = true; break; }
+    }
     _p_twim->EVENTS_STOPPED = 0x0UL;
   }
   else
   {
     _p_twim->TASKS_SUSPEND = 0x1UL;
-    while(!_p_twim->EVENTS_SUSPENDED);
+    wait_start = xTaskGetTickCount();
+    while(!_p_twim->EVENTS_SUSPENDED) {
+      if (twim_wait_expired(wait_start)) { timed_out = true; break; }
+    }
     _p_twim->EVENTS_SUSPENDED = 0x0UL;
   }
 
@@ -255,6 +339,13 @@ uint8_t TwoWire::endTransmission(bool stopBit)
     uint32_t error = _p_twim->ERRORSRC;
 
     _p_twim->ERRORSRC = error;
+
+    // a real error was seen, but a wait also timed out: the TWIM may be wedged,
+    // so recover before returning the NACK code (error is already latched above)
+    if (timed_out)
+    {
+      twim_recover(_p_twim);
+    }
 
     if (error == TWIM_ERRORSRC_ANACK_Msk)
     {
@@ -268,6 +359,15 @@ uint8_t TwoWire::endTransmission(bool stopBit)
     {
       return 4;
     }
+  }
+
+  // hardware never raised EVENTS_ERROR but also never completed the transaction -
+  // report it as a failure so callers (e.g. an I2C bus scan) don't mistake a dead
+  // bus for a device that ACKed. See adafruit/Adafruit_nRF52_Arduino#771.
+  if (timed_out)
+  {
+    twim_recover(_p_twim);
+    return 4;
   }
 
   return 0;
