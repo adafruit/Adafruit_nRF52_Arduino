@@ -53,6 +53,7 @@ BLEConnection::BLEConnection(uint16_t conn_hdl, ble_gap_evt_connected_t const* e
   _sup_timeout = evt_connected->conn_params.conn_sup_timeout;
   _peer_addr = evt_connected->peer_addr;
   _role = evt_connected->role;
+  _rx_mtu = Bluefruit.getMaxMtu(_role);
 
   _hvn_sem   = xSemaphoreCreateCounting(hvn_qsize, hvn_qsize);
   _wrcmd_sem = xSemaphoreCreateCounting(wrcmd_qsize, wrcmd_qsize);
@@ -171,6 +172,7 @@ bool BLEConnection::setTxPower(int8_t power)
 bool BLEConnection::requestMtuExchange(uint16_t mtu)
 {
   VERIFY_STATUS(sd_ble_gattc_exchange_mtu_request(_conn_hdl, mtu), false);
+  _rx_mtu = mtu;
   return true;
 }
 
@@ -306,6 +308,12 @@ bool BLEConnection::waitForIndicateConfirm(void)
   return _hvc_received;
 }
 
+// Same as Softdevice: the smaller of both sides, but never below the default
+static inline uint16_t effective_mtu(uint16_t peer_rx_mtu, uint16_t rx_mtu)
+{
+  return maxof(minof(peer_rx_mtu, rx_mtu), BLE_GATT_ATT_MTU_DEFAULT);
+}
+
 void BLEConnection::_eventHandler(ble_evt_t* evt)
 {
   switch(evt->header.evt_id)
@@ -347,17 +355,17 @@ void BLEConnection::_eventHandler(ble_evt_t* evt)
     //------------- MTU -------------//
     case BLE_GATTS_EVT_EXCHANGE_MTU_REQUEST:
     {
-      uint16_t const max_mtu = Bluefruit.getMaxMtu(_role);
-      _mtu = minof(evt->evt.gatts_evt.params.exchange_mtu_request.client_rx_mtu, max_mtu);
+      // Softdevice requires the same value as in our own request, if we already sent one
+      VERIFY_STATUS( sd_ble_gatts_exchange_mtu_reply(_conn_hdl, _rx_mtu), );
 
-      VERIFY_STATUS( sd_ble_gatts_exchange_mtu_reply(_conn_hdl, _mtu), );
+      _mtu = effective_mtu(evt->evt.gatts_evt.params.exchange_mtu_request.client_rx_mtu, _rx_mtu);
 
       LOG_LV1("GAP", "ATT MTU is changed to %d", _mtu);
     }
     break;
 
     case BLE_GATTC_EVT_EXCHANGE_MTU_RSP:
-      _mtu = evt->evt.gattc_evt.params.exchange_mtu_rsp.server_rx_mtu;
+      _mtu = effective_mtu(evt->evt.gattc_evt.params.exchange_mtu_rsp.server_rx_mtu, _rx_mtu);
       LOG_LV1("GAP", "ATT MTU is changed to %d", _mtu);
     break;
 
