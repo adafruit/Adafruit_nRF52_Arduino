@@ -22,22 +22,14 @@
 #include "wiring_private.h"
 
 #ifdef USE_TINYUSB
-// Serial's address, 0 when the TinyUSB library is not linked (nrf52_common.ld). Serial itself must not be named here:
-// ld would report it undefined in a sketch that uses only Serial1.
-extern "C" Adafruit_USBD_CDC __usb_serial;
-
-static int usbSerialAvailable(void)
-{
-  // volatile: GCC would drop the null check and call the library's available() directly
-  Stream* volatile serial = &__usb_serial;
-  return serial ? serial->available() : 0;
-}
+// Weak: Serial (USB CDC) is only linked when the sketch uses the TinyUSB library
+extern "C" uint32_t tud_cdc_n_available(uint8_t itf) __attribute__((weak));
 #endif
 
 void serialEventRun(void)
 {
 #ifdef USE_TINYUSB
-  if (serialEvent && usbSerialAvailable() ) serialEvent();
+  if (serialEvent && tud_cdc_n_available && tud_cdc_n_available(0) ) serialEvent();
 #else
   if (serialEvent && Serial.available() ) serialEvent();
 #endif
