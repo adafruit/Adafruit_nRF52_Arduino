@@ -64,7 +64,7 @@ class BLEService
     void setPermission(SecureMode_t read_perm, SecureMode_t write_perm);
     void getPermission(SecureMode_t* read_perm, SecureMode_t* write_perm);
 
-    virtual err_t begin(void);
+    virtual uint32_t begin(void);
 
     friend class BLEGatt;
 };

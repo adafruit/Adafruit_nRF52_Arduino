@@ -130,7 +130,7 @@ HAPPairing::HAPPairing(void)
   varclr(_pair_id);
 }
 
-err_t HAPPairing::begin(void)
+uint32_t HAPPairing::begin(void)
 {
   VERIFY_STATUS( HAPService::begin() ); // Invoke base class begin()
 

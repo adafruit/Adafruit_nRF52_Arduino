@@ -16,7 +16,7 @@ void BLEIas::write(uint8_t alert_level) {
     _alert.write8(alert_level);
 }
 
-err_t BLEIas::begin(void) {
+uint32_t BLEIas::begin(void) {
 
     // Invoke the superclass begin()
     VERIFY_STATUS(BLEService::begin());

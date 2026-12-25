@@ -141,7 +141,7 @@ void BLEMidi::begin(int baudrate)
   begin();
 }
 
-err_t BLEMidi::begin(void)
+uint32_t BLEMidi::begin(void)
 {
   _rxd_fifo.begin();
 

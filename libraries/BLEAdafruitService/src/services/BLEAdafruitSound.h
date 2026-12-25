@@ -34,7 +34,7 @@ class BLEAdafruitSound : public BLEAdafruitSensor
 
     BLEAdafruitSound(void);
 
-    err_t begin(uint8_t channel_count, measure_callback_t fp, int32_t ms = DEFAULT_PERIOD);
+    uint32_t begin(uint8_t channel_count, measure_callback_t fp, int32_t ms = DEFAULT_PERIOD);
 
   private:
     BLECharacteristic _channel_count;
