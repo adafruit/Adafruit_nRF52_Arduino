@@ -152,7 +152,7 @@ void BLEUart::bufferTXD(bool enable)
   }
 }
 
-err_t BLEUart::begin(void)
+uint32_t BLEUart::begin(void)
 {
   _rx_fifo = new Adafruit_FIFO(1);
   _rx_fifo->begin(_rx_fifo_depth);

@@ -37,7 +37,7 @@
 #include <bluefruit.h>
 #include "BLEHomekit.h"
 
-err_t HAPService::begin(void)
+uint32_t HAPService::begin(void)
 {
   VERIFY_STATUS( BLEService::begin() );
 
@@ -48,7 +48,7 @@ err_t HAPService::begin(void)
  * Add HAP Service Instance Characteristic
  * @return status code
  */
-err_t HAPService::_addSvcID(void)
+uint32_t HAPService::_addSvcID(void)
 {
   BLECharacteristic chr(HAP_UUID_CHR_SERVICE_ID);
   chr.setTempMemory();
@@ -64,7 +64,7 @@ err_t HAPService::_addSvcID(void)
   return ERROR_NONE;
 }
 
-//err_t HAPService::addSignatureChr(void)
+//uint32_t HAPService::addSignatureChr(void)
 //{
 //  _signature = new HAPCharacteristic(HAP_UUID_CHR_SERVICE_SIGNATURE, BLE_GATT_CPF_FORMAT_STRUCT);
 //  VERIFY( _signature, NRF_ERROR_NO_MEM);

@@ -45,7 +45,7 @@ class HAPProtocol : public HAPService
 {
   public:
     HAPProtocol(void);
-    virtual err_t begin(void);
+    virtual uint32_t begin(void);
 
   private:
     HAPCharacteristic _version;

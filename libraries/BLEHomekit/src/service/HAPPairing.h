@@ -43,7 +43,7 @@ class HAPPairing : public HAPService
 {
   public:
     HAPPairing(void);
-    virtual err_t begin(void);
+    virtual uint32_t begin(void);
 
   private:
     HAPCharacteristic _setup;

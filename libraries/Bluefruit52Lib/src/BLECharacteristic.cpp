@@ -246,7 +246,7 @@ static inline ble_gap_conn_sec_mode_t max_secmode(ble_gap_conn_sec_mode_t sm1, b
   return sm2;
 }
 
-err_t BLECharacteristic::begin(void)
+uint32_t BLECharacteristic::begin(void)
 {
   _service = BLEService::lastService;
 
@@ -377,7 +377,7 @@ err_t BLECharacteristic::begin(void)
   return ERROR_NONE;
 }
 
-err_t BLECharacteristic::addDescriptor(BLEUuid bleuuid, void const * content, uint16_t len, SecureMode_t read_perm, SecureMode_t write_perm)
+uint32_t BLECharacteristic::addDescriptor(BLEUuid bleuuid, void const * content, uint16_t len, SecureMode_t read_perm, SecureMode_t write_perm)
 {
   // Meta Data
   ble_gatts_attr_md_t meta;
@@ -676,7 +676,7 @@ uint16_t BLECharacteristic::getCccd(uint16_t conn_hdl)
       .p_value = (uint8_t*) &cccd
   };
 
-  err_t err = sd_ble_gatts_value_get(conn_hdl, _handles.cccd_handle, &value);
+  uint32_t err = sd_ble_gatts_value_get(conn_hdl, _handles.cccd_handle, &value);
 
   // CCCD is not set, count as not enabled
   if ( BLE_ERROR_GATTS_SYS_ATTR_MISSING == err )

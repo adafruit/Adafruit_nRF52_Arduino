@@ -74,7 +74,7 @@ void BLEService::getPermission(SecureMode_t* read_perm, SecureMode_t* write_perm
   *write_perm = _write_perm;
 }
 
-err_t BLEService::begin(void)
+uint32_t BLEService::begin(void)
 {
   // Add UUID128 if needed
   (void) uuid.begin();

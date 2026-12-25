@@ -151,7 +151,7 @@ void BLEHidGeneric::blehid_generic_protocol_mode_cb(uint16_t conn_hdl, BLECharac
 /*------------------------------------------------------------------*/
 /* Begin
  *------------------------------------------------------------------*/
-err_t BLEHidGeneric::begin(void)
+uint32_t BLEHidGeneric::begin(void)
 {
   VERIFY ( (_report_map != NULL) && _report_map_len, NRF_ERROR_INVALID_PARAM);
 

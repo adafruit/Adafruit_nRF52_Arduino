@@ -60,7 +60,7 @@ BLEHidAdafruit::BLEHidAdafruit(void)
   _kbd_led_cb = NULL;
 }
 
-err_t BLEHidAdafruit::begin(void)
+uint32_t BLEHidAdafruit::begin(void)
 {
   // keyboard, consumer, mouse
   uint16_t input_len [] = { sizeof(hid_keyboard_report_t), 2, sizeof(hid_mouse_report_t) };

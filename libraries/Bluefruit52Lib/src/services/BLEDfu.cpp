@@ -189,7 +189,7 @@ BLEDfu::BLEDfu(void)
 
 }
 
-err_t BLEDfu::begin(void)
+uint32_t BLEDfu::begin(void)
 {
   // Invoke base class begin()
   VERIFY_STATUS( BLEService::begin() );

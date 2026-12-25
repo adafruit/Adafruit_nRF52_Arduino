@@ -50,7 +50,7 @@ class BLEHidAdafruit : public BLEHidGeneric
 
     BLEHidAdafruit(void);
 
-    virtual err_t begin(void);
+    virtual uint32_t begin(void);
 
     //------------- Keyboard -------------//
     // Single connection

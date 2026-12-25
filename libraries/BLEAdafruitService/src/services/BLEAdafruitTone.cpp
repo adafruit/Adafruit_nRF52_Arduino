@@ -46,7 +46,7 @@ BLEAdafruitTone::BLEAdafruitTone(void)
   _pin = -1;
 }
 
-err_t BLEAdafruitTone::begin(int pin)
+uint32_t BLEAdafruitTone::begin(int pin)
 {
   _pin = pin;
 

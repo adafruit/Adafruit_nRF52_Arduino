@@ -69,7 +69,7 @@ BLEAdafruitQuaternion::BLEAdafruitQuaternion(void)
   _measurement.setFixedLen(4*4);
 }
 
-err_t BLEAdafruitQuaternion::begin(Adafruit_AHRS_FusionInterface* filter, Adafruit_Sensor* accel, Adafruit_Sensor* gyro, Adafruit_Sensor* mag)
+uint32_t BLEAdafruitQuaternion::begin(Adafruit_AHRS_FusionInterface* filter, Adafruit_Sensor* accel, Adafruit_Sensor* gyro, Adafruit_Sensor* mag)
 {
   _filter = filter;
   _accel = accel;

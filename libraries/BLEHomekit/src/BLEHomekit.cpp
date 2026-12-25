@@ -46,7 +46,7 @@ BLEHomekit::BLEHomekit()
 
 }
 
-err_t BLEHomekit::begin(void)
+uint32_t BLEHomekit::begin(void)
 {
   /*------------- Accessory Info Service -------------*/
   VERIFY_STATUS ( AccessoryInfo.begin() );

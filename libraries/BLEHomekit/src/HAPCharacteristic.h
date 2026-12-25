@@ -60,7 +60,7 @@ class HAPCharacteristic : public BLECharacteristic
     static BLEUuid _g_uuid_cid;
 
     HAPCharacteristic(BLEUuid bleuuid, uint8_t format, uint16_t unit = UUID16_UNIT_UNITLESS);
-    virtual err_t begin(void);
+    virtual uint32_t begin(void);
 
     void setHapProperties(uint16_t prop);
 
@@ -99,7 +99,7 @@ class HAPCharacteristic : public BLECharacteristic
     hap_write_cb_t _hap_wr_cb;
     hap_read_cb_t  _hap_rd_cb;
 
-    err_t _addChrIdDescriptor(void);
+    uint32_t _addChrIdDescriptor(void);
 
     void processGattWrite(uint16_t conn_hdl, ble_gatts_evt_write_t* gatt_req);
     void processGattRead(uint16_t conn_hdl, ble_gatts_evt_read_t* gatt_req);
