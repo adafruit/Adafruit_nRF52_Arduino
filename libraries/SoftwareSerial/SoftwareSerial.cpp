@@ -56,14 +56,16 @@ void SoftwareSerial::begin(long speed)
     // Precalculate the various delays
     //Calculate the distance between bit in micro seconds
     uint32_t bit_delay = (float(1)/speed)*1000000;
+    //The error adds up with each bit sampled, so round to the nearest
+    uint32_t rx_bit_delay = (float(1)/speed)*1000000 + 0.5f;
  
     _tx_delay = bit_delay;
   
     //Wait 1/2 bit - 2 micro seconds (time for interrupt to be served)
-    _rx_delay_centering = (bit_delay/2) - 2;
+    _rx_delay_centering = (rx_bit_delay/2) - 2;
     //Wait 1 bit - 2 micro seconds (time in each loop iteration)
-    _rx_delay_intrabit = bit_delay - 1;//2
-    //Wait 1 bit (the stop one) 
+    _rx_delay_intrabit = rx_bit_delay - 1;//2
+    //Wait 1 bit (the stop one), rounded down to be ready for the next start bit
     _rx_delay_stopbit = bit_delay; 
 
        
