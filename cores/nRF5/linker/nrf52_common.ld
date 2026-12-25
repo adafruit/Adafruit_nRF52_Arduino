@@ -61,6 +61,9 @@ PROVIDE(__stack      = __StackTop);
 __flash_arduino_start = ORIGIN(FLASH);
 __flash_arduino_end   = ORIGIN(FLASH) + LENGTH(FLASH);
 
+/* USB CDC Serial for Uart.cpp, 0 when the TinyUSB library is not linked */
+PROVIDE(__usb_serial = DEFINED(Serial) ? Serial : 0);
+
 SECTIONS
 {
     .text :

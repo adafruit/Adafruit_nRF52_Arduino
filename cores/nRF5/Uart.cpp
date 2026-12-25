@@ -22,25 +22,22 @@
 #include "wiring_private.h"
 
 #ifdef USE_TINYUSB
-// Weak: Serial (USB CDC) is only linked when the sketch uses the TinyUSB library
-extern "C" uint32_t tud_cdc_n_available(uint8_t itf) __attribute__((weak));
-
-// Placeholder the library's Serial overrides. A weak reference is not enough: _write() in main.cpp refers to Serial
-// strongly, and ld then reports it undefined here even when _write() is garbage collected.
-uintptr_t usbSerial __asm__("Serial") __attribute__((weak)) = 0;
+// Serial's address, 0 when the TinyUSB library is not linked (nrf52_common.ld). Serial itself must not be named here:
+// ld would report it undefined in a sketch that uses only Serial1.
+extern "C" Adafruit_USBD_CDC __usb_serial;
 
 static int usbSerialAvailable(void)
 {
-  // volatile: GCC drops the virtual call when it can see that usbSerial is not a Stream
-  Stream* volatile serial = reinterpret_cast<Stream*>(&usbSerial);
-  return serial->available();
+  // volatile: GCC would drop the null check and call the library's available() directly
+  Stream* volatile serial = &__usb_serial;
+  return serial ? serial->available() : 0;
 }
 #endif
 
 void serialEventRun(void)
 {
 #ifdef USE_TINYUSB
-  if (serialEvent && tud_cdc_n_available && usbSerialAvailable() ) serialEvent();
+  if (serialEvent && usbSerialAvailable() ) serialEvent();
 #else
   if (serialEvent && Serial.available() ) serialEvent();
 #endif
