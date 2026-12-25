@@ -336,11 +336,43 @@ void TwoWire::onRequest(void(*function)(void))
   onRequestCallback = function;
 }
 
+void TwoWire::receiveComplete(void)
+{
+  receiving = false;
+
+  int rxAmount = _p_twis->RXD.AMOUNT;
+
+  rxBuffer._iHead = rxAmount;
+
+  if (onReceiveCallback)
+  {
+    onReceiveCallback(rxAmount);
+  }
+}
+
 void TwoWire::onService(void)
 {
-  if (_p_twis->EVENTS_WRITE)
+  // Sampled before STOPPED: the slave holds SCL after WRITE and READ until it is prepared,
+  // so a STOPPED pending beside them belongs to the previous transfer
+  bool const writeEvent = _p_twis->EVENTS_WRITE;
+  bool const readEvent = _p_twis->EVENTS_READ;
+
+  if (_p_twis->EVENTS_STOPPED)
+  {
+    _p_twis->EVENTS_STOPPED = 0x0UL;
+
+    if (receiving)
+    {
+      receiveComplete();
+    }
+  }
+
+  if (writeEvent)
   {
     _p_twis->EVENTS_WRITE = 0x0UL;
+
+    // A repeated start ends the previous write without STOPPED event
+    if (receiving) receiveComplete();
 
     receiving = true;
 
@@ -352,11 +384,12 @@ void TwoWire::onService(void)
     _p_twis->TASKS_PREPARERX = 0x1UL;
   }
 
-  if (_p_twis->EVENTS_READ)
+  if (readEvent)
   {
     _p_twis->EVENTS_READ = 0x0UL;
 
-    receiving = false;
+    if (receiving) receiveComplete();
+
     transmissionBegun = true;
 
     txBuffer.clear();
@@ -372,23 +405,6 @@ void TwoWire::onService(void)
     _p_twis->TXD.MAXCNT = txBuffer.available();
 
     _p_twis->TASKS_PREPARETX = 0x1UL;
-  }
-
-  if (_p_twis->EVENTS_STOPPED)
-  {
-    _p_twis->EVENTS_STOPPED = 0x0UL;
-
-    if (receiving)
-    {
-      int rxAmount = _p_twis->RXD.AMOUNT;
-
-      rxBuffer._iHead = rxAmount;
-
-      if (onReceiveCallback)
-      {
-        onReceiveCallback(rxAmount);
-      }
-    }
   }
 
   if (_p_twis->EVENTS_ERROR)
