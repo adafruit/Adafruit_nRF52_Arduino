@@ -24,12 +24,23 @@
 #ifdef USE_TINYUSB
 // Weak: Serial (USB CDC) is only linked when the sketch uses the TinyUSB library
 extern "C" uint32_t tud_cdc_n_available(uint8_t itf) __attribute__((weak));
+
+// Placeholder the library's Serial overrides. A weak reference is not enough: _write() in main.cpp refers to Serial
+// strongly, and ld then reports it undefined here even when _write() is garbage collected.
+uintptr_t usbSerial __asm__("Serial") __attribute__((weak)) = 0;
+
+static int usbSerialAvailable(void)
+{
+  // volatile: GCC drops the virtual call when it can see that usbSerial is not a Stream
+  Stream* volatile serial = reinterpret_cast<Stream*>(&usbSerial);
+  return serial->available();
+}
 #endif
 
 void serialEventRun(void)
 {
 #ifdef USE_TINYUSB
-  if (serialEvent && tud_cdc_n_available && tud_cdc_n_available(0) ) serialEvent();
+  if (serialEvent && tud_cdc_n_available && usbSerialAvailable() ) serialEvent();
 #else
   if (serialEvent && Serial.available() ) serialEvent();
 #endif
