@@ -116,6 +116,8 @@ private:
   stop_callback_t _stop_cb;
 
   ble_gap_scan_params_t _param;
+
+  friend class BLECentral;
 };
 
 
