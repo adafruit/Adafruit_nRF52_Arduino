@@ -206,7 +206,7 @@ bool BLEHidAdafruit::mouseReport(uint16_t conn_hdl, uint8_t buttons, int8_t x, i
       .x       = x,
       .y       = y,
       .wheel   = wheel,
-//      .pan     = pan
+      .pan     = pan
   };
 
   _mse_buttons = buttons;
