@@ -154,7 +154,9 @@ SECTIONS
         __end__ = .;
         PROVIDE(end = .);
         KEEP(*(.heap*))
-        . = ALIGN(__StackLimit);
+        /* Heap fills RAM up to the stack. Never moves . back, so that an overflow reaches the ASSERTs below.
+         * ABSOLUTE: inside a section, ld takes a bare absolute symbol as an offset from the section start. */
+        . = MAX(., ABSOLUTE(__StackLimit));
         __HeapLimit = .;
     } > RAM
     
