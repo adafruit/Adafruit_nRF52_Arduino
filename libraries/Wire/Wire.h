@@ -83,6 +83,8 @@ class TwoWire : public Stream
     bool transmissionBegun;
     bool suspended;
 
+    void receiveComplete(void);
+
     // RX Buffer
     RingBuffer rxBuffer;
 
