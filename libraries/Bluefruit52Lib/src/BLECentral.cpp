@@ -48,6 +48,8 @@ BLECentral::BLECentral(void)
   _conn_param.min_conn_interval = _conn_param.max_conn_interval = BLE_GAP_CONN_MIN_INTERVAL_DFLT;
   _conn_param.slave_latency = BLE_GAP_CONN_SLAVE_LATENCY;
   _conn_param.conn_sup_timeout = BLE_GAP_CONN_SUPERVISION_TIMEOUT_MS/10;
+
+  _connect_timeout = 0;
 }
 
 void BLECentral::begin(void)
@@ -72,10 +74,19 @@ bool BLECentral::setConnIntervalMS (uint16_t min_ms, uint16_t max_ms)
   return setConnInterval( MS100TO125(min_ms), MS100TO125(max_ms) );
 }
 
+void BLECentral::setConnectTimeoutMS(uint16_t timeout_ms)
+{
+  // round up, since 0 selects the scanner's timeout
+  _connect_timeout = (timeout_ms + 9) / 10;
+}
+
 bool BLECentral::connect(const ble_gap_addr_t* peer_addr)
 {
+  ble_gap_scan_params_t scan_param = *Bluefruit.Scanner.getParams();
+  if (_connect_timeout) scan_param.timeout = _connect_timeout;
+
   // Connect with default connection parameter
-  VERIFY_STATUS( sd_ble_gap_connect(peer_addr, Bluefruit.Scanner.getParams(), &_conn_param, CONN_CFG_CENTRAL), false );
+  VERIFY_STATUS( sd_ble_gap_connect(peer_addr, &scan_param, &_conn_param, CONN_CFG_CENTRAL), false );
 
   return true;
 }
@@ -83,6 +94,17 @@ bool BLECentral::connect(const ble_gap_addr_t* peer_addr)
 bool BLECentral::connect(const ble_gap_evt_adv_report_t* adv_report)
 {
   return connect(&adv_report->peer_addr);
+}
+
+bool BLECentral::cancelConnect(void)
+{
+  VERIFY_STATUS( sd_ble_gap_connect_cancel(), false );
+
+  // connect() has stopped the scanner
+  Bluefruit.Scanner._runnning = false;
+  Bluefruit._stopConnLed();
+
+  return true;
 }
 
 /**

@@ -84,8 +84,10 @@ setDisconnectCallback	KEYWORD2
 
 setConnInterval	KEYWORD2
 setConnIntervalMS	KEYWORD2
+setConnectTimeoutMS	KEYWORD2
 
 connect	KEYWORD2
+cancelConnect	KEYWORD2
 connected	KEYWORD2
 connHandle	KEYWORD2
 

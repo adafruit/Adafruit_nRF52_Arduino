@@ -53,8 +53,16 @@ class BLECentral
     bool setConnInterval(uint16_t min, uint16_t max);
     bool setConnIntervalMS(uint16_t min_ms, uint16_t max_ms);
 
+    // Limit a connection attempt, rounded up to 10 ms. 0 (default) uses the timeout passed to
+    // Scanner.start(). Scanner's stop callback is invoked when it expires.
+    void setConnectTimeoutMS(uint16_t timeout_ms);
+
     bool connect(const ble_gap_evt_adv_report_t* adv_report);
     bool connect(const ble_gap_addr_t *peer_addr);
+
+    // Abort a pending connect(), no callback is invoked. If it returns false, the connection may
+    // just have been established and the connect callback may still follow.
+    bool cancelConnect(void);
 
     bool    connected(uint16_t conn_hdl); // Connected as central to this connection
     uint8_t connected(void);              // Number of connected as central
@@ -73,6 +81,7 @@ class BLECentral
 
   private:
     ble_gap_conn_params_t _conn_param;
+    uint16_t _connect_timeout; // in 10 ms units
 
     ble_connect_callback_t _connect_cb;
     ble_disconnect_callback_t _disconnect_cb;
