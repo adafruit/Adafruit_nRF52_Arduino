@@ -208,7 +208,7 @@ bool pairing_passkey_callback(uint16_t conn_handle, uint8_t const passkey[6], bo
     bool accept_pairing = false;
 
     Serial.println("Do you want to pair");
-    Serial.printf("Press button <%u> to Decline, button <%u> to Accept\n", BUTTON_YES, BUTTON_NO);
+    Serial.printf("Press button <%u> to Decline, button <%u> to Accept\n", BUTTON_NO, BUTTON_YES);
 
     // timeout for pressing button
     uint32_t start_time = millis();

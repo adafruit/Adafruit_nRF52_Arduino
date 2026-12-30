@@ -240,7 +240,11 @@ bool pairing_passkey_callback(uint16_t conn_handle, uint8_t const passkey[6], bo
   if (match_request)
   {
     Serial.println("Do you want to pair");
+#ifdef USE_ARCADA
     Serial.println("Press Button Left to decline, Button Right to Accept");
+#else
+    Serial.printf("Press button <%u> to Decline, button <%u> to Accept\n", BUTTON_NO, BUTTON_YES);
+#endif
 
     // timeout for pressing button
     uint32_t start_time = millis();
