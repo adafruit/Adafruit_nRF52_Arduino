@@ -75,7 +75,7 @@ BLEAdafruitSound::BLEAdafruitSound(void)
   _channel_count.setFixedLen(1);
 }
 
-err_t BLEAdafruitSound::begin(uint8_t channel_count, measure_callback_t fp, int32_t ms)
+uint32_t BLEAdafruitSound::begin(uint8_t channel_count, measure_callback_t fp, int32_t ms)
 {
   // Invoke base class begin(), this will add Service, Measurement and Period characteristics
   VERIFY_STATUS( BLEAdafruitSensor::begin(fp, ms) );

@@ -37,7 +37,7 @@ class BLEAdafruitQuaternion : public BLEAdafruitSensor
     static const uint8_t FUSION_MEASURE_RATIO = 10; // number of filter update for each measure report to client
 
     BLEAdafruitQuaternion(void);
-    err_t begin(Adafruit_AHRS_FusionInterface* filter, Adafruit_Sensor* accel, Adafruit_Sensor* gyro, Adafruit_Sensor* mag);
+    uint32_t begin(Adafruit_AHRS_FusionInterface* filter, Adafruit_Sensor* accel, Adafruit_Sensor* gyro, Adafruit_Sensor* mag);
     void setCalibration(Adafruit_Sensor_Calibration* calib);
 
   protected:

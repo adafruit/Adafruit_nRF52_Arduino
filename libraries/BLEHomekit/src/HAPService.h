@@ -43,9 +43,9 @@ class HAPService : public BLEService
 {
   public:
     HAPService(BLEUuid bleuuid) : BLEService(bleuuid) { _svc_id = 0; /*_signature = NULL;*/ }
-    virtual err_t begin(void);
+    virtual uint32_t begin(void);
 
-    err_t addSignatureChr(void);
+    uint32_t addSignatureChr(void);
     uint16_t getSvcId(void) { return _svc_id; }
 
   private:
@@ -54,7 +54,7 @@ class HAPService : public BLEService
 //    HAPCharacteristic* _signature;
 
     // Service Instance ID
-    err_t _addSvcID(void);
+    uint32_t _addSvcID(void);
 
 };
 

@@ -49,7 +49,7 @@ class BLEBas : public BLEService
   public:
     BLEBas(void);
 
-    virtual err_t begin(void);
+    virtual uint32_t begin(void);
 
     bool write (uint8_t level);
 

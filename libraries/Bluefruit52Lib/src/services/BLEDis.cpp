@@ -108,7 +108,7 @@ void BLEDis::setPNPID(const char* pnp_id, uint8_t length)
 }
 
 
-err_t BLEDis::begin(void)
+uint32_t BLEDis::begin(void)
 {
   // Invoke base class begin()
   VERIFY_STATUS( BLEService::begin() );

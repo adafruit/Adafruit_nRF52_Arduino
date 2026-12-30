@@ -37,7 +37,7 @@ class BLEAdafruitAddressablePixel : public BLEService
     static const uint8_t UUID128_CHR_BUFSIZE[16];
 
     BLEAdafruitAddressablePixel(void);
-    virtual err_t begin(Adafruit_NeoPixel* neo);
+    virtual uint32_t begin(Adafruit_NeoPixel* neo);
 
   private:
     BLECharacteristic _pin;
@@ -47,7 +47,7 @@ class BLEAdafruitAddressablePixel : public BLEService
 
     Adafruit_NeoPixel* _neo;
 
-    err_t begin(uint8_t pin, uint8_t type, uint16_t bufsize);
+    uint32_t begin(uint8_t pin, uint8_t type, uint16_t bufsize);
 
     void _pixel_write_handler(uint16_t conn_hdl, uint8_t* data, uint16_t len);
 

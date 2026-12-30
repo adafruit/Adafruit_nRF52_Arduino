@@ -56,7 +56,7 @@ class BLEMidi: public BLEService, public Stream
 
     BLEMidi(uint16_t fifo_depth = BLE_MIDI_DEFAULT_FIFO_DEPTH);
 
-    virtual err_t begin(void);
+    virtual uint32_t begin(void);
     void begin(int baudrate); // MidiInterface
 
     bool notifyEnabled(void);

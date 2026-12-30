@@ -36,7 +36,7 @@ BLEAdafruitSensor::BLEAdafruitSensor(BLEUuid service_uuid, BLEUuid data_uuid)
   _notify_cb = NULL;
 }
 
-err_t BLEAdafruitSensor::_begin(int ms)
+uint32_t BLEAdafruitSensor::_begin(int ms)
 {
   // Invoke base class begin()
   VERIFY_STATUS( BLEService::begin() );
@@ -59,13 +59,13 @@ err_t BLEAdafruitSensor::_begin(int ms)
   return ERROR_NONE;
 }
 
-err_t BLEAdafruitSensor::begin(measure_callback_t fp, int ms)
+uint32_t BLEAdafruitSensor::begin(measure_callback_t fp, int ms)
 {
   _measure_cb = fp;
   return _begin(ms);
 }
 
-err_t BLEAdafruitSensor::begin(Adafruit_Sensor* sensor, int ms)
+uint32_t BLEAdafruitSensor::begin(Adafruit_Sensor* sensor, int ms)
 {
   _sensor = sensor;
   return _begin(ms);

@@ -108,7 +108,7 @@ void HAPCharacteristic::setHapReadCallback(hap_read_cb_t fp)
  *                           Valid Range (GATT), Step Value, Valid Values, Valid Values Range
  * @return
  */
-err_t HAPCharacteristic::begin(void)
+uint32_t HAPCharacteristic::begin(void)
 {
   // Needed to response to HAP Procedure
   _attr_meta.rd_auth = 1;
@@ -139,7 +139,7 @@ err_t HAPCharacteristic::begin(void)
  * Add Characteristic Instance ID descriptor
  * @return status code
  */
-err_t HAPCharacteristic::_addChrIdDescriptor(void)
+uint32_t HAPCharacteristic::_addChrIdDescriptor(void)
 {
   // Save Characteristic Instance ID
   _cid = BLEHomekit::_gInstanceID++;
@@ -499,7 +499,7 @@ void HAPCharacteristic::processGattRead(uint16_t conn_hdl, ble_gatts_evt_read_t*
 
     LOG_LV2_BUFFER(NULL, reply.params.read.p_data, len);
 
-    err_t err = sd_ble_gatts_rw_authorize_reply(conn_hdl, &reply);
+    uint32_t err = sd_ble_gatts_rw_authorize_reply(conn_hdl, &reply);
 
     _hap_resplen_sent += len;
 

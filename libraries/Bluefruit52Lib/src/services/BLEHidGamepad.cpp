@@ -44,7 +44,7 @@ BLEHidGamepad::BLEHidGamepad(void)
 
 }
 
-err_t BLEHidGamepad::begin(void)
+uint32_t BLEHidGamepad::begin(void)
 {
   uint16_t input_len [] = { sizeof(hid_gamepad_report_t) };
 

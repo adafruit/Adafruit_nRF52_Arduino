@@ -68,7 +68,11 @@ enum BitOrder {
 //#define DEFAULT 1
 //#define EXTERNAL 0
 
+// Kept for sketches only: lwIP has its own err_t, so leave the name to it when the build can include err.h, either
+// as stock lwIP or from the lwIP Arduino library. The core and bundled libraries must use uint32_t instead.
+#if !__has_include(<lwip/err.h>) && !__has_include(<lwip/include/lwip/err.h>)
 typedef uint32_t err_t;
+#endif
 
 enum
 {

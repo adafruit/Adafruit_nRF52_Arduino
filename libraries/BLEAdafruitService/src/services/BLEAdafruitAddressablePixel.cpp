@@ -80,14 +80,14 @@ BLEAdafruitAddressablePixel::BLEAdafruitAddressablePixel(void)
   _neo = NULL;
 }
 
-err_t BLEAdafruitAddressablePixel::begin(Adafruit_NeoPixel* neo_pixel)
+uint32_t BLEAdafruitAddressablePixel::begin(Adafruit_NeoPixel* neo_pixel)
 {
   _neo = neo_pixel;
   uint16_t bufsize = _neo->numPixels()*3; // TODO actual bufsize for 3 RGB or 4 RGBW later
   return begin((uint8_t) _neo->getPin(), 0, bufsize); // TODO dotstart support
 }
 
-err_t BLEAdafruitAddressablePixel::begin(uint8_t pin, uint8_t type, uint16_t bufsize)
+uint32_t BLEAdafruitAddressablePixel::begin(uint8_t pin, uint8_t type, uint16_t bufsize)
 {
   // Invoke base class begin()
   VERIFY_STATUS( BLEService::begin() );

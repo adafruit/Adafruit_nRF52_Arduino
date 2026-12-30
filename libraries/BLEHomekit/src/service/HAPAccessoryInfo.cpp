@@ -50,7 +50,7 @@ HAPAccessoryInfo::HAPAccessoryInfo(void)
 
 }
 
-err_t HAPAccessoryInfo::begin(void)
+uint32_t HAPAccessoryInfo::begin(void)
 {
   VERIFY_STATUS( HAPService::begin() ); // Invoke base class begin()
 

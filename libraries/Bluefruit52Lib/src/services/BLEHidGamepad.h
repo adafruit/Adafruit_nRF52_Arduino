@@ -48,7 +48,7 @@ class BLEHidGamepad : public BLEHidGeneric
 
     BLEHidGamepad(void);
 
-    virtual err_t begin(void);
+    virtual uint32_t begin(void);
 
     // Single connection
     bool report(hid_gamepad_report_t const* report);

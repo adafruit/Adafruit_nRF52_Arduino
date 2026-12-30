@@ -100,7 +100,7 @@ class BLEDis : public BLEService
     void setRegCertList  (const char* reg_cert_list ) { setRegCertList(reg_cert_list, strlen(reg_cert_list)); }
     void setPNPID        (const char* pnp_id        ) { setPNPID(pnp_id, strlen(pnp_id));                     }
 
-    virtual err_t begin(void);
+    virtual uint32_t begin(void);
 };
 
 

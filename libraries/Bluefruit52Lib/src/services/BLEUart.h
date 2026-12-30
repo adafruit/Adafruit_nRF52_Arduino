@@ -58,7 +58,7 @@ class BLEUart : public BLEService, public Stream
     BLEUart(uint16_t fifo_depth = BLE_UART_DEFAULT_FIFO_DEPTH);
     virtual ~BLEUart();
 
-    virtual err_t begin(void);
+    virtual uint32_t begin(void);
 
     bool notifyEnabled(void);
     bool notifyEnabled(uint16_t conn_hdl);

@@ -65,7 +65,7 @@ class BLEHidGeneric : public BLEService
 
     void setFeatureReportCallback(uint8_t reportID, BLECharacteristic::write_cb_t fp);
 
-    virtual err_t begin(void);
+    virtual uint32_t begin(void);
 
     bool isBootMode(void) { return !_report_mode; }
 

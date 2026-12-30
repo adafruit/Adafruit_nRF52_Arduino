@@ -32,7 +32,7 @@ class BLEAdafruitTone : public BLEService
     static const uint8_t UUID128_CHR_TONE[16];
 
     BLEAdafruitTone(void);
-    virtual err_t begin(int pin);
+    virtual uint32_t begin(int pin);
 
   private:
     int _pin;

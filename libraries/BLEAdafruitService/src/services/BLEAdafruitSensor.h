@@ -37,8 +37,8 @@ class BLEAdafruitSensor : public BLEService
 
     BLEAdafruitSensor(BLEUuid service_uuid, BLEUuid data_uuid);
 
-    virtual err_t begin(measure_callback_t fp, int ms = DEFAULT_PERIOD);
-    virtual err_t begin(Adafruit_Sensor* sensor, int ms = DEFAULT_PERIOD);
+    virtual uint32_t begin(measure_callback_t fp, int ms = DEFAULT_PERIOD);
+    virtual uint32_t begin(Adafruit_Sensor* sensor, int ms = DEFAULT_PERIOD);
 
     void setPeriod(int period_ms);
     void setNotifyCallback(notify_callback_t fp);
@@ -54,7 +54,7 @@ class BLEAdafruitSensor : public BLEService
 
     SoftwareTimer _timer;
 
-    err_t _begin(int ms);
+    uint32_t _begin(int ms);
 
     virtual void _update_timer(int32_t ms);
     virtual void _measure_handler(void);

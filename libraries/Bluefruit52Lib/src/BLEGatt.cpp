@@ -60,7 +60,7 @@ uint16_t BLEGatt::readCharByUuid(uint16_t conn_hdl, BLEUuid bleuuid, void* buffe
   _adamsg.begin(true);
   _adamsg.prepare(buffer, bufsize);
 
-  err_t err = sd_ble_gattc_char_value_by_uuid_read(conn_hdl, &bleuuid._uuid, &hdl_range);
+  uint32_t err = sd_ble_gattc_char_value_by_uuid_read(conn_hdl, &bleuuid._uuid, &hdl_range);
 
   if( NRF_SUCCESS == err )
   {

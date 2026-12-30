@@ -21,7 +21,7 @@ public:
 
     void write(uint8_t level);
 
-    virtual err_t begin(void);
+    virtual uint32_t begin(void);
 
 };
 

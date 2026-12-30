@@ -77,7 +77,7 @@ class BLEHomekit : public Advertisable
 
     virtual bool setAdv(BLEAdvertisingData& adv);
     BLEHomekit();
-    err_t begin(void);
+    uint32_t begin(void);
 
     HAPAccessoryInfo AccessoryInfo;
 

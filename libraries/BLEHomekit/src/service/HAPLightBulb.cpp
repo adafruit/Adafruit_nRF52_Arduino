@@ -46,7 +46,7 @@ HAPLightBulb::HAPLightBulb(void)
 
 }
 
-err_t HAPLightBulb::begin(void)
+uint32_t HAPLightBulb::begin(void)
 {
   VERIFY_STATUS( HAPService::begin() ); // Invoke base class begin()
 

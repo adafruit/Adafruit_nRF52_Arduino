@@ -42,7 +42,7 @@ BLEBas::BLEBas(void) :
 
 }
 
-err_t BLEBas::begin(void)
+uint32_t BLEBas::begin(void)
 {
   // Invoke base class begin()
   VERIFY_STATUS( BLEService::begin() );

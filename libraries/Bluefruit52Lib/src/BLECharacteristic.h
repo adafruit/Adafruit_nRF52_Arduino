@@ -110,10 +110,10 @@ class BLECharacteristic
     void setReadAuthorizeCallback(read_authorize_cb_t   fp, bool useAdaCallback = true);
     void setWriteAuthorizeCallback(write_authorize_cb_t fp, bool useAdaCallback = true);
 
-    virtual err_t begin(void);
+    virtual uint32_t begin(void);
 
     // Add Descriptor function must be called right after begin()
-    err_t addDescriptor(BLEUuid bleuuid, void const * content, uint16_t len, SecureMode_t read_perm = SECMODE_OPEN, SecureMode_t write_perm = SECMODE_NO_ACCESS);
+    uint32_t addDescriptor(BLEUuid bleuuid, void const * content, uint16_t len, SecureMode_t read_perm = SECMODE_OPEN, SecureMode_t write_perm = SECMODE_NO_ACCESS);
 
     ble_gatts_char_handles_t handles(void);
 
