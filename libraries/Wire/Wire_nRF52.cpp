@@ -153,6 +153,12 @@ uint8_t TwoWire::requestFrom(uint8_t address, size_t quantity, bool stopBit)
     return 0;
   }
 
+  // EasyDMA writes up to RXD.MAXCNT bytes, regardless of the buffer size
+  if(quantity > sizeof(rxBuffer._aucBuffer))
+  {
+    quantity = sizeof(rxBuffer._aucBuffer);
+  }
+
   size_t byteRead = 0;
   rxBuffer.clear();
 
@@ -312,7 +318,20 @@ int TwoWire::available(void)
 
 int TwoWire::read(void)
 {
-  return rxBuffer.read_char();
+  int value = -1;
+
+  // The TWIS interrupt resets the buffer. FROM_ISR: callbacks read in interrupt context
+  UBaseType_t const mask = portSET_INTERRUPT_MASK_FROM_ISR();
+
+  if (rxBuffer.available())
+  {
+    // Always filled from index 0, wrapping the tail would make a full buffer look unread again
+    value = rxBuffer._aucBuffer[rxBuffer._iTail++];
+  }
+
+  portCLEAR_INTERRUPT_MASK_FROM_ISR(mask);
+
+  return value;
 }
 
 int TwoWire::peek(void)
