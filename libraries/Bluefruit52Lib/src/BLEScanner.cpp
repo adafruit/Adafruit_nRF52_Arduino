@@ -403,7 +403,9 @@ void BLEScanner::_eventHandler(ble_evt_t* evt)
     break;
 
     case BLE_GAP_EVT_TIMEOUT:
-      if (evt->evt.gap_evt.params.timeout.src == BLE_GAP_TIMEOUT_SRC_SCAN)
+      // Connecting has stopped the scanner, therefore a failed attempt is reported as its timeout
+      if (evt->evt.gap_evt.params.timeout.src == BLE_GAP_TIMEOUT_SRC_SCAN ||
+          evt->evt.gap_evt.params.timeout.src == BLE_GAP_TIMEOUT_SRC_CONN)
       {
         _runnning = false;
         Bluefruit._stopConnLed();
